@@ -1,0 +1,7 @@
+dist/
+build/
+pkg/
+src/
+*.egg-info/
+*.pkg.tar.zst
+__pycache__/

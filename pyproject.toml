@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wfctl"
+version = "0.2.1"
+description = "Linux-Steuerung für das Display der GIGABYTE AORUS WATERFORCE X 360"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+[project.scripts]
+wfctl = "wfctl.cli:main"
+
+[project.gui-scripts]
+wfctl-gui = "wfctl.gui:main"
+
+[tool.setuptools]
+packages = ["wfctl"]

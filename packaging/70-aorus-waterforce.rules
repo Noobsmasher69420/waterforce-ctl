@@ -1,0 +1,2 @@
+# AORUS WATERFORCE X 240/280/360: Zugriff für den angemeldeten Benutzer (KDE-Sitzung)
+KERNEL=="hidraw*", SUBSYSTEMS=="usb", ATTRS{idVendor}=="1044", ATTRS{idProduct}=="7a4d", TAG+="uaccess"

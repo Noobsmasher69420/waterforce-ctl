@@ -1,0 +1,13 @@
+post_install() {
+  systemd-tmpfiles --create wfctl.conf
+  udevadm control --reload-rules
+  udevadm trigger --subsystem-match=hidraw
+  echo ">> Live-Werte aktivieren: sudo systemctl enable --now wfctl-sensord"
+}
+
+post_upgrade() {
+  systemd-tmpfiles --create wfctl.conf
+  udevadm control --reload-rules
+  udevadm trigger --subsystem-match=hidraw
+  systemctl try-restart wfctl-sensord.service
+}

@@ -1,0 +1,2 @@
+# Gemeinsame Sperrdatei für wfctl-sensord (root) und wfctl/wfctl-gui (Benutzer)
+f /run/lock/wfctl.lock 0666 root root -

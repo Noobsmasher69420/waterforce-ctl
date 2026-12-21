@@ -1,0 +1,17 @@
+[Unit]
+Description=AORUS WATERFORCE: CPU-Werte ans Display senden
+After=systemd-udevd.service
+
+[Service]
+ExecStart=/usr/bin/wfctl daemon
+Restart=on-failure
+RestartSec=5
+# Root wird nur für die CPU-Leistung (RAPL) gebraucht
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/run/lock
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

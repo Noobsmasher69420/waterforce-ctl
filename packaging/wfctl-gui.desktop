@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=AORUS WATERFORCE
+GenericName=Wasserkühlung und Display
+Comment=Display, GIFs und Pumpe der AORUS WATERFORCE X 360 steuern
+Exec=wfctl-gui
+Icon=cpu
+Terminal=false
+Categories=Settings;HardwareSettings;Qt;
+Keywords=Waterforce;AORUS;Gigabyte;AIO;Pumpe;GIF;LCD;
