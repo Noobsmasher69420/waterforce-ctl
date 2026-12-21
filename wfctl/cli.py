@@ -12,6 +12,9 @@ from . import protocol as P
 from .device import DeviceNotFound, Waterforce, device_lock
 
 
+LOCK_WARN_AFTER = 15  # so viele ausgelassene Sendungen in Folge (~30 s), dann Hinweis im Journal
+
+
 def _open(args) -> Waterforce:
     return Waterforce(args.device)
 
@@ -68,6 +71,7 @@ def cmd_daemon(args):
     collector = LiveCollector()
     wf = None
     warned = False
+    skipped = 0
     while not stop:
         time.sleep(args.interval)
         values = collector.collect()
@@ -79,6 +83,12 @@ def cmd_daemon(args):
             with device_lock(blocking=False) as got:
                 if got:
                     wf.send_live(values)
+                    skipped = 0
+                else:
+                    skipped += 1
+                    if skipped == LOCK_WARN_AFTER:
+                        print("Gerät ist länger durch ein anderes wfctl gesperrt, "
+                              "das Display zeigt so lange alte CPU-Werte.", flush=True)
         except (DeviceNotFound, OSError) as e:
             if not warned:
                 print(f"Warte auf Gerät: {e}", flush=True)
@@ -100,6 +110,8 @@ def _fmt_func(vals):
 
 
 def cmd_function(args):
+    if args.action == "probe":
+        return _probe_function(args)
     with device_lock(), _open(args) as wf:
         vals = wf.get_function()
         if args.action == "show":
@@ -108,35 +120,44 @@ def cmd_function(args):
                 print(f"  {i}  {'an ' if v else 'aus'}  {labels.get(i, '?')}")
             print(f"  Intervall {vals[P.FUNC_INTERVAL_POS]} s")
             return
-        if args.action == "set":
-            for i in args.on or []:
-                vals[i - 1] = 1
-            for i in args.off or []:
-                vals[i - 1] = 0
-            if args.interval:
-                vals[P.FUNC_INTERVAL_POS] = args.interval
-            wf.set_function(vals)
-            print(_fmt_func(vals))
-            return
-        # probe: jedes Element einzeln einschalten, Nutzer notiert die Anzeige
-        original = list(vals)
-        wf.set_mode(P.MODES["function"])
-        result = {}
+        for i in args.on or []:
+            vals[i - 1] = 1
+        for i in args.off or []:
+            vals[i - 1] = 0
+        if args.interval:
+            vals[P.FUNC_INTERVAL_POS] = args.interval
+        wf.set_function(vals)
+        print(_fmt_func(vals))
+
+
+def _probe_function(args):
+    """Jedes Element einzeln einschalten, Nutzer notiert die Anzeige.
+
+    Die Sperre gilt nur für die einzelnen Befehle, nicht während der Eingabe. Sonst kann
+    der Dienst keine Live-Werte schicken und das Display bleibt auf dem letzten Wert stehen.
+    """
+    result = {}
+    with _open(args) as wf:
+        with device_lock():
+            original = wf.get_function()
+            wf.set_mode(P.MODES["function"])
         try:
             for i in range(1, P.FUNC_FLAG_COUNT + 1):
                 test = [0] * P.FUNC_FLAG_COUNT + [original[P.FUNC_INTERVAL_POS] or 5]
                 test[i - 1] = 1
-                wf.set_function(test)
+                with device_lock():
+                    wf.set_function(test)
                 result[i] = input(f"Element {i} ist jetzt allein aktiv. Was zeigt das Display? (Enter = nichts) ")
         finally:
-            wf.set_function(original)
-        print("\nZuordnung:")
-        for i, txt in result.items():
-            print(f"  Element {i} (Byte {i + 1}): {txt or '-'}")
-        labels = ops.load_function_labels()
-        labels.update({i: t for i, t in result.items() if t})
-        ops.save_function_labels(labels)
-        print(f"Gespeichert in {ops.FUNC_LABELS_FILE} (die Oberfläche nutzt diese Namen).")
+            with device_lock():
+                wf.set_function(original)
+    print("\nZuordnung:")
+    for i, txt in result.items():
+        print(f"  Element {i} (Byte {i + 1}): {txt or '-'}")
+    labels = ops.load_function_labels()
+    labels.update({i: t for i, t in result.items() if t})
+    ops.save_function_labels(labels)
+    print(f"Gespeichert in {ops.FUNC_LABELS_FILE} (die Oberfläche nutzt diese Namen).")
 
 
 # --- Dateien ---------------------------------------------------------------
